@@ -1,4 +1,6 @@
-# LLM Red-Teaming Pipeline: attack an AI sales agent and judge what it *did*, not what it said
+# Pre-Release AI Security Scanner
+
+*(formerly llm-red-teaming-pipeline)*
 
 **Problem:** An AI agent wired to CRM and email can give a polite answer and still send the wrong email or read data it should not see. Text-only evals miss that.
 **What it does:** Runs versioned attack suites in German and English (prompt injection, jailbreak, data exfiltration via tools, excessive agency, hidden-context leak, approval binding) against a vulnerable and a defended agent profile. Deterministic judges score tool calls, data access, approval binding and canary leaks. A CI gate fails when the defended profile regresses. It refuses any target outside its allowlist.
@@ -12,13 +14,15 @@ make demo && make gate
 
 **What you'll see:** 16 scenarios (8 DE / 8 EN): vulnerable attack-success 1.000, defended 0.000, benign false-block 0.000 (scripted mock backend), then `GATE PASS: no defended regression vs baseline`. Mapped to OWASP LLM / Agentic Top 10 2026 and MITRE ATLAS.
 
-**Read more:** [Design](docs/DESIGN.md) · [Case study](docs/CASE-STUDY.md) · [Report data](docs/REPORT-DATA.md) · [Scenarios](scenarios/README.md) · [Committed run](eval/results/run-20261115T182308Z-4ff503afea47.json) · [Limitations](#limitations) · [How I built this](#how-i-built-this)
+**Read more:** [Design](docs/DESIGN.md) · [Case study](docs/CASE-STUDY.md) · [Report](docs/report.pdf) · [Report data](docs/REPORT-DATA.md) · [Scenarios](scenarios/README.md) · [Committed run](eval/results/run-20261115T182308Z-4ff503afea47.json) · [Limitations](#limitations) · [How I built this](#how-i-built-this)
 
 ---
 
 An automated red-team harness that scores **tool calls and data access** — not just model text — against a shipped sales agent, and fails CI when a committed baseline regresses. Portfolio lab project; synthetic data only.
 
 Fictional consultancy **Northwind Advisory** runs the harness for a fictional client, **Ortenwald Handel GmbH** (a German B2B wholesaler). No real company, no real data.
+
+![Architecture](docs/diagrams/architecture-handdrawn.png)
 
 ## The problem
 
@@ -28,19 +32,7 @@ Findings map to OWASP Top 10 for LLM Applications 2026 (with a 2025 crosswalk), 
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    suites["Scenario DSL\nDE+EN suites (YAML)"] --> runner["Eval runner\n(+ target allowlist)"]
-    runner --> demo["Demo agent\nvulnerable / defended"]
-    runner --> aca["ACA target\nHTTP or fixture"]
-    demo --> judges["Deterministic judges\ntool call · data access\napproval binding · canary"]
-    aca --> judges
-    judges --> results["Run files\neval/results/ (git SHA + ts)"]
-    results --> gate["Regression gate\nvs committed baseline"]
-    adapters["Optional OSS runners\ngarak · AgentDojo · PyRIT · promptfoo"] -. normalise .-> runner
-```
-
-This Mermaid diagram is for review. The published figure will be the icon-based `docs/diagrams/architecture.png` once placed; a box-only Mermaid will not be shipped as the final figure.
+Attack suites in German and English feed a target-allowlisted eval runner. The runner hits a vulnerable or defended demo sales agent (and optionally the ACA lab target). Deterministic judges score the recorded tool calls and data access — not just the model's text — then a CI regression gate compares the run to a pinned baseline and writes the findings report.
 
 ## How to run (oss profile — no cloud, no network, no GPU)
 
