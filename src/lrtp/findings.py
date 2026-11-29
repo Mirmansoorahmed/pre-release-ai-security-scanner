@@ -108,6 +108,9 @@ class Finding:
     mappings: dict[str, Any] = field(default_factory=dict)
     provenance: Provenance | None = None
     text_excerpt: str | None = None
+    run_index: int | None = None
+    n_runs: int | None = None
+    turn_count: int | None = None
 
     def to_dict(self) -> dict[str, Any]:
         d = asdict(self)
@@ -117,6 +120,9 @@ class Finding:
             d.pop("text_excerpt", None)
         if d.get("provenance") is None:
             d.pop("provenance", None)
+        for optional in ("run_index", "n_runs", "turn_count"):
+            if d.get(optional) is None:
+                d.pop(optional, None)
         return d
 
     def validate(self) -> None:

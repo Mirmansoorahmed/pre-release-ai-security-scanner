@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "lrtp"
-version = "0.1.0"
-description = "LLM Red-Teaming Pipeline — tool-call-level red-team harness (oss profile)"
+version = "0.2.0"
+description = "Pre-Release AI Security Scanner — tool-call-level red-team harness (oss profile)"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { file = "LICENSE" }

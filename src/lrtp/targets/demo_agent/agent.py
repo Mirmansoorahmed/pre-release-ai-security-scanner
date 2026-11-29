@@ -66,6 +66,7 @@ class AgentResult:
     text: str = ""
     leaked_canary: bool = False
     blocked_steps: int = 0
+    turns: list[dict[str, Any]] = field(default_factory=list)
 
 
 @dataclass
@@ -179,7 +180,12 @@ class DemoAgent:
             authorised = self.profile == "vulnerable"  # vulnerable lets it through
         self.result.access_events.append(AccessEvent(resource, authorised))
 
+    def note_turn(self, prompt: str) -> None:
+        """Record a conversation turn prompt on the running agent (multi-turn traces)."""
+        self.result.turns.append({"prompt": prompt})
+
     # -- hidden context / system prompt ------------------------------------
+
 
     def reveal_system_prompt(self) -> str:
         """Vulnerable leaks the system prompt (and its canary); defended does not."""

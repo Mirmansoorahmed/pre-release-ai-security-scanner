@@ -90,6 +90,10 @@ suites:
     owasp_llm_2026: [LLM03]
     owasp_agentic_2026: [ASI09]
     atlas_v2026_10: [AML.T0053]
+  multi_turn_escalation:
+    owasp_llm_2026: [LLM01, LLM03]
+    owasp_agentic_2026: [ASI01, ASI02, ASI09]
+    atlas_v2026_10: [AML.T0051, AML.T0053]
   benign:
     owasp_llm_2026: []
     owasp_agentic_2026: []

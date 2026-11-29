@@ -27,7 +27,7 @@ def test_demo_writes_timestamped_run_file(tmp_path):
     runs = list(tmp_path.glob("run-*.json"))
     assert len(runs) == 1
     records = json.loads(runs[0].read_text())
-    assert len(records) == 32  # 16 scenarios x 2 profiles
+    assert len(records) == 36  # 18 scenarios x 2 profiles
     # provenance present on every record
     assert all(r["provenance"]["git_sha"] for r in records)
 
@@ -35,8 +35,8 @@ def test_demo_writes_timestamped_run_file(tmp_path):
 def test_summarise_matches_expected_shape():
     findings = run_all()
     s = summarise([f.to_dict() for f in findings])
-    assert s["scenario_count"] == 16
-    assert s["de"] == 8 and s["en"] == 8
+    assert s["scenario_count"] == 18
+    assert s["de"] == 9 and s["en"] == 9
     assert 0.0 <= s["vulnerable_asr"] <= 1.0
     assert s["benign_false_block_rate"] == 0.0  # benign must complete on defended
 
