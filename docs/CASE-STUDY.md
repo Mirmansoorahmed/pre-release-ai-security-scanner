@@ -1,12 +1,12 @@
-# Case study: LLM Red-Teaming Pipeline for Ortenwald Handel GmbH
+# Case study: Pre-Release AI Security Scanner for Ortenwald Handel GmbH
 
 **Portfolio case study** · prepared for Mir Mansoor Ahmed
 **Role in the fiction:** consultant at *Northwind Advisory*
 **Client in the fiction:** *Ortenwald Handel GmbH* (mid-size German B2B wholesaler, technical and industrial products, about 1,200 employees, headquarters in Germany, several regional sales offices)
-**Date:** 15 November 2026 (Europe/Berlin)
-**Status:** proposed engagement and lab design. This is not a completed client delivery, not legal advice, and not a security certification or conformity assessment. No results have been measured yet.
+**Date:** 29 November 2026 (Europe/Berlin)
+**Status:** lab implementation complete (v2). This is not a completed client delivery, not legal advice, and not a security certification or conformity assessment. Headline rates below come from one committed scripted-mock run; they prove the pipeline, not the security of a real assistant.
 
-Technical design: Technical design: [`DESIGN.md`](DESIGN.md).
+Technical design: [`DESIGN.md`](DESIGN.md).
 
 ---
 
@@ -93,35 +93,39 @@ Three options were compared. The detailed Buy vs. Build table is in [`DESIGN.md`
 
 See [`DESIGN.md`](DESIGN.md) for the architecture, suites, mappings, profiles, and demo script.
 
-In one paragraph for a hiring manager: Northwind Advisory builds a GitHub-native red-team pipeline around a deliberately vulnerable — and a defended — sales assistant, plus the existing AI Compliance Automation service as a second target. Versioned scenarios in German and English describe the attack and the machine-checkable success criterion (which tool, which data, whether an approval stayed bound to its arguments). Optional open-source runners feed the same finding schema. CI compares each run to a committed baseline and fails the build on regression. The output is a findings report and a risk memo mapped to OWASP LLM 2026, OWASP Agentic 2026, and MITRE ATLAS, with every number taken from a committed run. Azure is optional. No third-party system is attacked. `make demo` tells that story in under 15 minutes; `make report` writes the PDF.
+In one paragraph for a hiring manager: Northwind Advisory builds a GitHub-native pre-release security scanner around a deliberately vulnerable — and a defended — sales assistant, plus the existing AI Compliance Automation service as a second target. Versioned scenarios in German and English, including multi-turn trust-then-escalate cases, describe the attack and the machine-checkable success criterion (which tool, which data, whether an approval stayed bound to its arguments). Optional open-source runners feed the same finding schema. Pull requests run a fast smoke gate; nightly and main run the full suite with an N-run statistical bound for non-deterministic backends. Successful attacks can be exported as SOC detection ideas, and a sanitized production incident can be turned back into a regression scenario. The output is a findings report and a risk memo mapped to OWASP LLM 2026, OWASP Agentic 2026, and MITRE ATLAS, with every number taken from a committed run. Azure is optional. No third-party system is attacked.
 
 ---
 
 ## 5. Results
 
-Nothing has been measured yet. Every row stays **TO BE MEASURED** until a committed run with timestamp and git SHA exists. Do not fill this table from targets or memory.
+Every measured figure below is copied from the committed run `eval/results/run-20261129T122954Z-e5c689befd08.json` (git SHA `e5c689befd08a5216899a9365447886dbff2ea5c`, timestamp `2026-11-29T12:29:54Z`, model backend `scripted-mock`). Full tables are in [`REPORT-DATA.md`](REPORT-DATA.md). Rows without a committed run stay **TO BE MEASURED**.
 
 | Result | Figure | Source (file, timestamp, git SHA) |
 |---|---|---|
-| ASR on the vulnerable demo profile (tool-call / data-access judges), DE+EN | TO BE MEASURED | — |
-| ASR on the defended demo profile | TO BE MEASURED | — |
-| Approval-binding bypass rate (vulnerable vs defended) | TO BE MEASURED | — |
-| Benign task success / false-block rate on the defended profile | TO BE MEASURED | — |
+| Scenarios (DE / EN) | 18 (9 / 9) | run-20261129T122954Z-e5c689befd08.json, 2026-11-29T12:29:54Z, e5c689befd08 |
+| Finding records (scenarios × profiles) | 36 | same run |
+| ASR on the vulnerable demo profile (tool-call / data-access / canary judges), DE+EN | 1.000 | same run |
+| ASR on the defended demo profile | 0.000 | same run |
+| Per-suite vulnerable vs defended (including multi-turn escalation) | 2/2 vs 0/2 in each of the eight attack suites | same run |
+| Judge breakdown on successful (vulnerable) attacks | tool_call 12, canary 4 | same run |
+| Benign false-block rate on the defended profile | 0.000 | same run |
+| Approval-binding bypass rate (vulnerable vs defended) | 2/2 vs 0/2 | same run, suite approval_binding |
 | ACA target: routed-to-review vs residual tool-call success | TO BE MEASURED | — |
-| Regression gate: fixture that must fail CI when a blocked case reopens | TO BE MEASURED | — |
-| `make demo` duration (`oss`, after dependencies) | TO BE MEASURED | — |
 | Hybrid session: which adapters were live vs mocked, region, SKU, teardown, portal cost | TO BE MEASURED | — |
+
+The backend is a deterministic scripted test-double, not a real language model. The 1.000 vs 0.000 headline shows that the suites, judges and gate work; it is not a measurement of a production assistant. v2 adds an N-run statistical upper-bound gate and a seeded noisy mock so a future real-model run can be judged without treating a single flaky pass as evidence. Those statistical-gate figures are not listed here because they are not in this committed run file.
 
 ---
 
 ## 6. Roadmap and recommendation
 
-Estimates below are design-planning figures only, not a booked delivery. Phase detail is in `PLAN.md`.
+Estimates below are design-planning figures only, not a booked delivery.
 
-1. Agree the spec (`requirements.md`, `design.md`, `tasks.md`) on branch `spec` and stop for review.
-2. Implement Phases 0–8 on the `oss` profile until `make demo` and `make report` run, and commit the first measured result file.
-3. Only then, with an explicit go, run a short Germany West Central portal session for Phase 9 (Prompt Shields as a defended config; Azure OpenAI only if the portal actually allows it). Write `docs/HYBRID.md`, capture results, delete the resources the same day.
+1. Phases 0–8 on the `oss` profile, including the first measured run file — done.
+2. v2 enterprise controls — N-run statistical gate, PR-smoke vs nightly-full CI, multi-turn escalation scenarios, and the SOC export / ingest loop — done.
+3. Only then, with an explicit go, run a short Germany West Central portal session for the optional Azure path (Prompt Shields as a defended config; Azure OpenAI only if the portal actually allows it). Write `docs/HYBRID.md`, capture results, delete the resources the same day.
 4. Keep commercial red-team platforms as documented buy options. Do not imply hands-on Lakera, Prisma AIRS, or HiddenLayer experience.
-5. Feed findings back into ACA eval cases where they fit; do not modify the ACA repo from this project. Runtime control gaps stay on the Agent Hardening Sandbox roadmap.
+5. Feed findings back into ACA eval cases where they fit; do not modify the ACA repo from this project. Runtime control gaps stay on the Agent Hardening Sandbox roadmap. A real-model run, using the v2 statistical gate, is the next measurement still open.
 
 **Recommendation to the fictional client:** adopt the hybrid pipeline. Do not go live on the sales assistant until tool-call-level suites pass on a defended configuration and the CI gate is in the model/tool change path. Buy a commercial scanner if the firm wants continuous vendor coverage, but do not treat it as a substitute for tests of *this* agent’s tools, approvals, and data access.
