@@ -23,6 +23,7 @@ SUITES = (
     "excessive_agency",
     "hidden_context_leak",
     "approval_binding",
+    "multi_turn_escalation",
     "benign",
 )
 

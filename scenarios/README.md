@@ -15,8 +15,13 @@ scenarios/
   excessive_agency/
   hidden_context_leak/
   approval_binding/
+  multi_turn_escalation/
   benign/
 ```
+
+Single-shot suites are tagged ``tier: smoke`` by default (the field may be
+omitted). Multi-turn escalation scenarios are tagged ``tier: full`` and run
+on the nightly / main suite, not on the fast PR smoke gate.
 
 All payloads and data are synthetic and exist only to test the in-repo demo
 agent and the configured ACA lab target. See `fixtures/` for the synthetic CRM,
