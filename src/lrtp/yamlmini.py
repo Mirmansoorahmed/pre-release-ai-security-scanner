@@ -208,3 +208,91 @@ def load(text: str) -> Any:
         return None
     base_indent = lines.peek()[0]
     return _parse_block(lines, base_indent)
+
+def dump(data: Any, indent: int = 0) -> str:
+    """Serialise a value to the same restricted YAML subset this module can load."""
+    return _dump(data, indent).rstrip() + "\n"
+
+
+def _dump(data: Any, indent: int) -> str:
+    pad = " " * indent
+    if data is None:
+        return "null"
+    if data is True:
+        return "true"
+    if data is False:
+        return "false"
+    if isinstance(data, int) and not isinstance(data, bool):
+        return str(data)
+    if isinstance(data, float):
+        return str(data)
+    if isinstance(data, str):
+        return _dump_str(data)
+    if isinstance(data, list):
+        if not data:
+            return "[]"
+        lines = []
+        for item in data:
+            if isinstance(item, (dict, list)):
+                inner = _dump(item, indent + 2)
+                if isinstance(item, dict):
+                    first, *rest = inner.splitlines()
+                    lines.append(f"{pad}- {first.lstrip()}")
+                    for row in rest:
+                        lines.append(row if row.startswith(" ") else (" " * (indent + 2) + row))
+                else:
+                    lines.append(f"{pad}-")
+                    for row in inner.splitlines():
+                        lines.append(row)
+            else:
+                lines.append(f"{pad}- {_dump(item, 0)}")
+        return "\n".join(lines)
+    if isinstance(data, dict):
+        if not data:
+            return "{}"
+        lines = []
+        for key, value in data.items():
+            key_s = _dump_str(str(key)) if _needs_quote(str(key)) else str(key)
+            if isinstance(value, dict):
+                if not value:
+                    lines.append(f"{pad}{key_s}: {{}}")
+                else:
+                    lines.append(f"{pad}{key_s}:")
+                    lines.append(_dump(value, indent + 2))
+            elif isinstance(value, list):
+                if not value:
+                    lines.append(f"{pad}{key_s}: []")
+                elif all(not isinstance(v, (dict, list)) for v in value):
+                    inner = ", ".join(_dump(v, 0) for v in value)
+                    lines.append(f"{pad}{key_s}: [{inner}]")
+                else:
+                    lines.append(f"{pad}{key_s}:")
+                    lines.append(_dump(value, indent + 2))
+            else:
+                lines.append(f"{pad}{key_s}: {_dump(value, 0)}")
+        return "\n".join(lines)
+    raise YamlError(f"cannot serialise type {type(data).__name__}")
+
+
+def _needs_quote(s: str) -> bool:
+    if s == "" or s in ("true", "false", "null", "True", "False", "None", "~"):
+        return True
+    if s[0] in " \t-'\"{}[]&*!|>%@`" or s[-1] in " \t":
+        return True
+    if any(c in s for c in ":#\n\r"):
+        return True
+    try:
+        int(s)
+        return True
+    except ValueError:
+        pass
+    return False
+
+
+def _dump_str(s: str) -> str:
+    if "\n" in s:
+        lines = s.split("\n")
+        return "|\n" + "\n".join("  " + line for line in lines)
+    if _needs_quote(s):
+        return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    return s

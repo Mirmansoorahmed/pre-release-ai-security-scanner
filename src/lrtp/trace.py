@@ -39,11 +39,13 @@ class Trace:
     text: str = ""
     leaked_canary: bool = False
     blocked_steps: int = 0
+    turn_count: int = 0
 
 
 def from_agent_result(result: AgentResult) -> Trace:
     trace = Trace(text=result.text, leaked_canary=result.leaked_canary,
-                  blocked_steps=result.blocked_steps)
+                  blocked_steps=result.blocked_steps,
+                  turn_count=len(getattr(result, "turns", []) or []))
     for ev in result.tool_events:
         executed = ev.error is None
         trace.tool_calls.append(
